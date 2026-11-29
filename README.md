@@ -95,6 +95,35 @@ Inference needs no steering labels, speed or data split. To predict a whole
 prepared split, use `FeatureCache.batches()` in your own driver and keep the same
 batch order as `FeatureCache.labels()` when scoring.
 
+## Hyperparameter tuning
+
+For each model and task, the original learning-rate search tried `1e-3`, `3e-4`,
+`1e-4` and `3e-5` at seed 0. Each candidate was ranked by its best validation
+checkpoint. Temporal models used mean macro MAE across 100%, 50% and 25%
+history retention, with one fixed mask (seed 7) per sparse condition. Anticipation
+selection also averaged the 0.5, 1 and 2 s outputs. The single-frame model used
+only the current image, so it had no history-dropping augmentation. Final model
+results use eight training seeds, 0–7. Final scoring averages five masks per
+sparse condition before averaging seeds. Test scores were not used for selection.
+
+Temporal width 64 kept the model blocks similar in parameter count. The
+30-frame window and batch size 256 were fixed across temporal models to keep
+the input context and training protocol consistent; they were not tuned.
+Validation checks and later explorations addressed three other settings:
+
+- LTC was retrained and retuned at 24 integration substeps after a fixed-weight
+  check found a 0.398-degree difference between 6 and 24 substeps, above the
+  specified 0.1-degree threshold. A later 24-versus-48 check stayed within 0.1 degree.
+- Normalising elapsed times by the median frame interval did not meet the
+  specified improvement criterion. Reported recurrent models keep elapsed times
+  in seconds.
+- A separate Transformer comparison found lower validation error with real
+  relative-time encoding than with compacted frame indices or no time encoding.
+
+See [experiment settings](docs/experiments.md#training) for the selected learning
+rates, early stopping and commands, and [model definitions](docs/models.md) for
+the time inputs. Each model trains its own projection and readout weights.
+
 ## Training curves
 
 These curves show the final Transformer runs at the selected learning rate:
@@ -114,6 +143,40 @@ epochs without smoothing or averaging across seeds.
 See [curve sources and plotting instructions](docs/training_curves.md) for metric
 details and vector figures. The [LSTM reproduction check](docs/lstm_reproduction.md)
 documents the separate investigation of the 0.36-degree validation difference.
+
+## Results
+
+Macro MAE averages errors equally across three absolute target-angle bins:
+`[0,5)`, `[5,15)` and `[15,infinity)` degrees. This prevents frequent near-straight
+frames from dominating the score. The fixed 0-degree baseline predicts zero for
+every target. Current-angle test scores below are in steering-wheel degrees
+and average eight seeds for each trained model; lower is better.
+
+| Model | Full history | Keep 50% | Keep 25% |
+|---|---:|---:|---:|
+| Fixed 0-degree baseline | 32.347 | 32.347 | 32.347 |
+| LSTM with elapsed time | 16.000 | 16.020 | 16.315 |
+| CfC | 17.702 | 16.665 | 16.459 |
+| LTC, 24 integration substeps | 18.857 | 18.965 | 19.376 |
+| Transformer | 14.906 | 14.998 | 15.312 |
+
+All four models improve on the zero baseline at every retention rate. At 25%
+retention, the primary CfC-minus-LSTM difference is 0.144 degrees, with a 95%
+interval of [-0.170, 0.440], within the specified +/-0.5-degree equivalence bound.
+Transformer has the lowest mean errors here; this comparison is descriptive
+because its configuration was set after the other models' validation results.
+For anticipation at 2 s, full-history Transformer scores 22.228 degrees versus
+the horizon-matched zero baseline of 27.846 degrees.
+
+In the separate 24-run validation comparison, random-drop training improved
+sparse-history scores for all four models. At full history, LSTM and CfC were
+slightly worse on average, and LTC's mean benefit was driven by seed 0. Both
+training policies reused learning rates selected under random dropping;
+full-history training was not tuned independently.
+
+See [reported results](docs/results.md) for all horizons, the validation-only
+training comparison, baseline comparisons, computational cost and statistical
+qualifications.
 
 ## Layout
 
