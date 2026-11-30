@@ -110,10 +110,11 @@ batch order as `FeatureCache.labels()` when scoring.
 - `metrics.py`: the macro MAE used for checkpoint selection.
 - `experiments/`: original training, evaluation, statistical analysis and timing scripts,
   and the evaluation of windows with naturally missing frames (`natural_gap_eval.py`).
-- `scripts/`: analysis of finished runs: test-set examples (`pick_examples.py`), training
-  curves (`plot_training_curves.py`), data statistics (`data_stats.py`) and the
-  history-dropping comparison (`run_history_comparison.py`). They write their output
-  outside the repository; figures stay with the licensed data.
+- `scripts/`: analysis of finished runs: test-set examples (`pick_examples.py`), data
+  statistics (`data_stats.py`) and the history-dropping comparison
+  (`run_history_comparison.py`). They read the licensed data and write their output
+  outside the repository; none of their output is committed. The committed figures in
+  `figures/` contain no driving data.
 - `docs/`: [input format](docs/data.md), [architectures](docs/models.md),
   [experiment settings](docs/experiments.md), [reported results](docs/results.md) and the
   [natural missing-frame plan](docs/natural_gap_plan.md).
