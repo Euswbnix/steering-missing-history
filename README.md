@@ -117,13 +117,21 @@ the input context and training protocol consistent; they were not tuned.
 Validation checks and later explorations addressed three other settings:
 
 - LTC was retrained and retuned at 24 integration substeps after a fixed-weight
-  check found a 0.398-degree difference between 6 and 24 substeps, above the
-  specified 0.1-degree threshold. A later 24-versus-48 check stayed within 0.1 degree.
+  check found a 0.398-degree change in sparse-history macro MAE
+  between 6 and 24 substeps, above the 0.1-degree threshold. The
+  [diagnostic results](docs/results.md#ltc-integration-substeps) distinguish this
+  from the later 24-versus-48 check, which stayed within 0.1 degree.
 - Normalising elapsed times by the median frame interval did not meet the
   specified improvement criterion. Reported recurrent models keep elapsed times
   in seconds.
 - A separate Transformer comparison found lower validation error with real
-  relative-time encoding than with compacted frame indices or no time encoding.
+  relative-time encoding: full-history macro MAE was 14.762 degrees, versus
+  15.522 for compacted frame indices and 15.869 without time encoding. Most of
+  the advantage was already present with full history; the index variant's
+  extra error increase from full history to 25% retention was only 0.087 degrees.
+  The [time-encoding comparison](docs/results.md#transformer-time-encoding)
+  therefore does not attribute the overall advantage to recovering missing-frame
+  intervals.
 
 See [experiment settings](docs/experiments.md#training) for the selected learning
 rates, early stopping and commands, and [model definitions](docs/models.md) for
@@ -174,10 +182,23 @@ For anticipation at 2 s, full-history Transformer scores 22.228 degrees versus
 the horizon-matched zero baseline of 27.846 degrees.
 
 In the separate 24-run validation comparison, random-drop training improved
-sparse-history scores for all four models. At full history, LSTM and CfC were
-slightly worse on average, and LTC's mean benefit was driven by seed 0. Both
-training policies reused learning rates selected under random dropping;
+sparse-history scores for all four models. When evaluated with full history,
+the LSTM and CfC models trained with random dropping were slightly worse on
+average than those trained with full history, by 0.184 and 0.208 degrees.
+Random-drop training's mean benefit for LTC at full history was driven by seed 0.
+Both training policies reused learning rates selected under random dropping;
 full-history training was not tuned independently.
+
+The [post-hoc angle and speed breakdown](docs/results.md#error-by-target-angle-and-speed-post-hoc-test-description)
+helps explain the size of these errors. Near-straight targets (below 5 degrees)
+make up 61.95% of the test set, and all four models have higher MAE there than
+predicting zero. Their benefit comes mainly from turns: at angles of at least
+15 degrees, full-history Transformer reduces MAE from the zero baseline's
+86.413 to 33.863 degrees. That angle bin contains only 15.18% of targets but
+contributes 75.72% of Transformer's macro MAE, so a substantial macro
+MAE remains despite the improvement. Errors also concentrate at speeds between
+3 and 10 m/s, where most large turns occur; this overlap does not establish a
+separate causal effect of speed.
 
 See [reported results](docs/results.md) for all horizons, the validation-only
 training comparison, baseline comparisons, computational cost and statistical
