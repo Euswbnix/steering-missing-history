@@ -50,6 +50,58 @@ readout has 65 parameters for the current angle and 260 for anticipation.
 The counts exclude the frozen DINOv2 encoder and LTC's 8,192 frozen mask
 entries. The single-frame baseline was used only for anticipation.
 
+## Data
+
+We use the [Honda Research Institute Driving Dataset (HDD)](https://usa.honda-ri.com/hdd),
+104 hours of driving in the San Francisco Bay Area, released for non-commercial
+use to approved university requesters. Models see only frozen visual features and
+camera timestamps; steering-wheel angles are the targets, vehicle speed filters the
+targets, and GPS is used only to build the split and the route groups. Recordings,
+features, the split manifest and weights are not in this repository.
+
+**Sessions.** Of 137 sessions, 5 have no GPS, 4 have invalid GPS and 1 mixes frame
+rates. A further 33 candidate validation or test sessions failed the camera/CAN
+synchronisation check and were dropped. The remaining 94 sessions are used.
+
+**Split.** Whole sessions are held out. Validation and test sessions were chosen by
+a deterministic greedy search on 1 Hz GPS tracks that minimises their spatial overlap
+with the remaining sessions; no labels or model outputs were used. Route groups,
+sessions that drive over the same roads, were formed afterwards and serve only as
+resampling units in the statistics, so one group can span several splits. The largest
+group has 56 training, 2 validation and 4 test sessions. Of all recorded frames,
+21.3% in validation and 6.7% in test lie within 50 m of a training track, so
+validation scores may be optimistic.
+
+| | Train | Validation | Test |
+|---|---:|---:|---:|
+| Sessions | 65 | 8 | 21 |
+| Route groups | 7 | 7 | 16 |
+| Driving time (h) | 34.87 | 5.32 | 11.01 |
+| Current-angle target frames | 1,223,312 | 188,961 | 402,711 |
+| \|angle\| < 5° | 61.4% | 59.0% | 62.0% |
+| 5° ≤ \|angle\| < 15° | 21.3% | 22.8% | 22.9% |
+| \|angle\| ≥ 15° | 17.3% | 18.2% | 15.2% |
+
+Driving time is the moving time recorded in the split manifest. Angle shares use
+absolute steering-wheel angles of the target frames.
+
+**Features and targets.** Each frame is resized to 392 × 224 and encoded by a frozen
+DINOv2 ViT-B/14; its CLS token and mean patch token give a 1536-dimensional feature,
+cached at 10 Hz. A target frame needs a valid steering angle, speed above 3 m/s and a
+complete 30-frame window in the same session whose intervals are all positive and at
+most 0.2 s. Among frames with valid angle and speed, 38%, 34% and 44% are at or below
+3 m/s in train, validation and test. Windows with a real gap above 0.2 s (about 1.5%
+in train and 1.0% in validation and test) are excluded from the main experiments and
+evaluated separately in an
+[exploratory check](docs/results.md#windows-with-naturally-missing-frames-exploratory-validation).
+Anticipation keeps only targets valid at all four horizons, which leaves 400,457 test
+frames.
+
+See [docs/data.md](docs/data.md) for the cache format,
+[docs/experiments.md](docs/experiments.md) for the split, and
+[`preprocessing/`](preprocessing/) and [`scripts/data_stats.py`](scripts/data_stats.py)
+for the code that produced these numbers.
+
 ## Train one model
 
 Prepare the cache described in [docs/data.md](docs/data.md). Replace the paths
@@ -204,6 +256,100 @@ See [reported results](docs/results.md) for all horizons, the validation-only
 training comparison, baseline comparisons, computational cost and statistical
 qualifications.
 
+## Success and Failure Examples
+
+To better understand model behaviour beyond aggregate evaluation
+metrics, we examine predictions from the full-history Transformer
+trained with seed 0 on the test set.
+
+### Segment Selection
+
+Each segment covers 15 seconds and contains at least 100
+eligible target frames.
+
+- A turning frame is defined as a frame with an absolute
+  ground-truth steering-wheel angle of at least 15°.
+- A segment is classified as containing turns if at least
+  20% of its target frames are turning frames.
+- Segment performance is evaluated using ordinary mean
+  absolute error (MAE), rather than the macro MAE used
+  in the main experiments.
+
+A total of 2,412 segments were identified, including 688
+segments containing turns. The median segment MAE is 5.724°,
+and the 95th percentile is 23.466°.
+
+The following examples are selected using predefined
+selection rules rather than manual inspection:
+
+- **Success:** The segment with the lowest MAE among
+  segments containing turns.
+- **Extreme failure:** The segment with the highest MAE
+  among all eligible segments.
+- **95th percentile example:** The segment whose MAE is
+  closest to the 95th percentile of all segment MAEs.
+
+### Selected Examples
+
+| Metric | Success | Extreme Failure | 95th Percentile Example |
+|---|---:|---:|---:|
+| Segment MAE (°) | 2.129 | 135.502 | 23.464 |
+| Mean vehicle speed (m/s) | 11.7 | 4.4 | 5.4 |
+| Proportion of turning frames | 52% | 74% | 40% |
+| Maximum absolute target angle (°) | 27.7 | 253.5 | 261.7 |
+| Steering direction agreement during turns | 100% | 28.8% | 90% |
+| Predicted-to-ground-truth magnitude ratio | 0.940 | 0.758 | 0.659 |
+| Maximum interval between eligible target frames (s) | 0.10 | 0.10 | 1.79 |
+
+The magnitude ratio is calculated by dividing the mean
+absolute predicted steering-wheel angle by the mean absolute
+ground-truth steering-wheel angle over turning frames.
+It is a dimensionless ratio rather than a percentage.
+
+Segment MAE weights eligible target frames equally, whereas
+macro MAE weights the three steering-angle ranges equally.
+Therefore, the segment MAE values reported here should not
+be directly compared with the macro MAE values from the
+main experiments.
+
+### Observations
+
+- **Success:** The predicted steering direction agrees
+  with the ground truth in 100% of turning frames.
+  The predicted-to-ground-truth magnitude ratio is 0.940,
+  with a segment MAE of 2.129°.
+
+- **Extreme failure:** This segment involves relatively
+  low vehicle speed and large steering-wheel angles.
+  The predicted steering direction agrees with the ground
+  truth in only 28.8% of turning frames, resulting in
+  substantial prediction errors.
+
+- **95th percentile example:** The predicted steering
+  direction agrees with the ground truth in 90% of turning
+  frames, but the magnitude ratio of 0.659 indicates an
+  underestimation of steering magnitude. The maximum interval
+  between eligible target frames is 1.79 seconds, indicating
+  that the evaluated target frames are not fully continuous.
+
+These examples illustrate that aggregate evaluation metrics
+can conceal substantial errors in individual driving segments.
+The selected failure cases highlight potential difficulties
+during low-speed manoeuvres involving large steering-wheel
+angles. However, these examples alone do not establish the
+general causes of prediction failures.
+
+### Reproducibility and Data Access
+
+The example selection procedure is implemented in
+[`scripts/pick_examples.py`](scripts/pick_examples.py).
+
+Due to data-access and privacy restrictions, individual
+driving images and session identifiers are not publicly
+distributed. Only aggregated example statistics are presented.
+The inclusion of additional visual examples is subject to
+confirmation of the applicable data-sharing permissions.
+
 ## Layout
 
 - `models/cfc.py`: handwritten CfC cell and sequence wrapper.
@@ -239,3 +385,29 @@ weights are not distributed here. The experiment scripts take frozen features
 in the [documented cache format](docs/data.md). See
 [docs/experiments.md](docs/experiments.md) for the scripts and settings used
 to produce the reported results and the data needed to reproduce them.
+
+## Ethics
+
+- **Not a control system.** The models predict recorded human steering offline. A low
+  macro MAE does not show that a model is safe to drive with, and macro MAE does not
+  measure safety-critical failures directly. The worst test segment in
+  [Success and Failure Examples](#success-and-failure-examples) has an MAE of 135.502°,
+  with the predicted direction matching the driver in only 28.8% of turning frames.
+- **Route concentration.** 56 of the 65 training sessions belong to one route group,
+  and validation lies closer to the training routes than test. Results may not hold
+  on unfamiliar roads.
+- **Privacy.** Recordings can show pedestrians and licence plates, and GPS tracks can
+  reveal travel patterns. Session identifiers, frames, per-frame predictions and GPS
+  tracks stay on the project server under restricted access; this repository holds
+  code and aggregate results only.
+- **Licence.** HDD is used under its data-use agreement. Recordings, extracted
+  features and trained weights are not distributed.
+
+## Authors
+
+- **Jizheng Huang:** TODO (to be confirmed by Jizheng)
+- **Xurui Zhang:** data interface and preprocessing; split leakage checks and data statistics;
+  test-set success and failure examples; independent LSTM reproduction; natural-gap
+  evaluation; report Abstract, Introduction, Data, Ethical Considerations and
+  Conclusion; final assembly and review. TODO: confirm
+- **Haoyang Yu:** TODO (to be confirmed by Haoyang)
