@@ -412,19 +412,20 @@ to produce the reported results and the data needed to reproduce them.
 **Jizheng Huang**
 - Built the HDD pipeline: preprocessing, the synchronization check, DINOv2 feature extraction and the session split.
 - Implemented the models, wrote the preregistration, and ran training and test evaluation for the missing-history and steering-anticipation experiments.
-- Reviewed and merged pull requests #1–#10 and checked the numbers in each one's result tables and reproduction instructions.
+- Reviewed and merged pull requests #1–#10 and checked the numbers in the result tables and reproduction instructions.
 - Maintained the shared server account, read-only data access and GPU scheduling, fixed teammates' environment problems, and shared the timing and LTC-check results.
-- Exported the training-curve data used for the Transformer training curves (Figure 3).
+- Exported the training-curve data used for the Transformer training curves (report Figure 3).
+- Reviewed three rounds of report drafts.
 
 **Xurui Zhang**
-- Built the data-loading interface, checked the split for leakage, and produced the data statistics and Figure 1.
-- Selected and summarized the test-set success and failure examples.
-- Reproduced the LSTM independently and ran the natural-gap evaluation.
-- Wrote the Abstract, Introduction, Data, Ethical Considerations and Conclusion, and assembled and reviewed the final report.
+- Checked the format of the data-loading interface (PR #1) and the route-group overlap across splits, and corrected an error in the split documentation.
+- Produced the data statistics and report Figure 1 (`scripts/data_summary.py`), and selected and summarized the test-set success and failure examples.
+- Ran the natural-gap evaluation and an independent LSTM reproduction, which did not reach the 0.1° agreement target; the cause of the difference is unresolved.
+- Wrote the report's Abstract, Introduction, Data, Ethical Considerations and Conclusion, and the README's Data, Success and Failure Examples, Ethics and Authors sections.
 
 **Haoyang Yu**
-- Organized the training and inference interfaces, the reproduction instructions, the architecture figure (Figure 2) and the parameter table.
+- Organized the training and inference interfaces, the reproduction instructions, the architecture figure (report Figure 2) and the parameter table.
 - Ran the 24 training/validation-only runs comparing training with and without history dropping.
-- Plotted the Transformer training curves from Alex's exported logs and checked the computational-cost table against the original timing results.
+- Plotted the Transformer training curves from Jizheng Huang's exported logs, and compiled the computational-cost table from his timing runs.
 - Computed the 0° baseline and the angle- and speed-binned error analysis from saved test predictions.
 - Wrote Background and Related Work, Model Architecture, Results, Discussion and Limitations.
