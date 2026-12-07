@@ -66,11 +66,12 @@ synchronisation check and were dropped. The remaining 94 sessions are used.
 **Split.** Whole sessions are held out. Validation and test sessions were chosen by
 a deterministic greedy search on 1 Hz GPS tracks that minimises their spatial overlap
 with the remaining sessions; no labels or model outputs were used. Route groups,
-sessions that drive over the same roads, were formed afterwards and serve only as
+sessions whose GPS tracks overlap, were formed afterwards and serve only as
 resampling units in the statistics, so one group can span several splits. The largest
 group has 56 training, 2 validation and 4 test sessions. Of all recorded frames,
-21.3% in validation and 6.7% in test lie within 50 m of a training track, so
-validation scores may be optimistic.
+21.3% in validation but only 6.7% in test lie within 50 m of a training track, so
+validation scores may be optimistic, while test scores mostly reflect roads not
+driven in training.
 
 | | Train | Validation | Test |
 |---|---:|---:|---:|
@@ -82,8 +83,8 @@ validation scores may be optimistic.
 | 5° ≤ \|angle\| < 15° | 21.3% | 22.8% | 22.9% |
 | \|angle\| ≥ 15° | 17.3% | 18.2% | 15.2% |
 
-Driving time is the moving time recorded in the split manifest. Angle shares use
-absolute steering-wheel angles of the target frames.
+Driving time counts 1 Hz GPS samples with GPS speed above 3 m/s and a valid steering
+label. Angle shares use absolute steering-wheel angles of the target frames.
 
 **Features and targets.** Each frame is resized to 392 × 224 and encoded by a frozen
 DINOv2 ViT-B/14; its CLS token and mean patch token give a 1536-dimensional feature,
@@ -99,8 +100,9 @@ frames.
 
 See [docs/data.md](docs/data.md) for the cache format,
 [docs/experiments.md](docs/experiments.md) for the split, and
-[`preprocessing/`](preprocessing/) and [`scripts/data_stats.py`](scripts/data_stats.py)
-for the code that produced these numbers.
+[`preprocessing/`](preprocessing/), [`scripts/data_stats.py`](scripts/data_stats.py)
+and [`scripts/data_summary.py`](scripts/data_summary.py) for the code that produced
+these numbers and the data-distribution figure.
 
 ## Train one model
 
@@ -259,8 +261,8 @@ qualifications.
 ## Success and Failure Examples
 
 To better understand model behaviour beyond aggregate evaluation
-metrics, we examine predictions from the full-history Transformer
-trained with seed 0 on the test set.
+metrics, we examine the test-set predictions of the full-history
+Transformer trained with seed 0.
 
 ### Segment Selection
 
@@ -393,21 +395,36 @@ to produce the reported results and the data needed to reproduce them.
   measure safety-critical failures directly. The worst test segment in
   [Success and Failure Examples](#success-and-failure-examples) has an MAE of 135.502°,
   with the predicted direction matching the driver in only 28.8% of turning frames.
-- **Route concentration.** 56 of the 65 training sessions belong to one route group,
-  and validation lies closer to the training routes than test. Results may not hold
-  on unfamiliar roads.
-- **Privacy.** Recordings can show pedestrians and licence plates, and GPS tracks can
-  reveal travel patterns. Session identifiers, frames, per-frame predictions and GPS
-  tracks stay on the project server under restricted access; this repository holds
-  code and aggregate results only.
+- **Imitation and region.** The models imitate recorded drivers, including their
+  mistakes and local habits, and all recordings come from one region. 56 of the 65
+  training sessions fall in one route group, and validation lies closer to the training
+  routes than test, so validation scores may be optimistic.
+- **Privacy.** Recordings can show pedestrians and licence plates without the consent of
+  the people involved, and GPS tracks can reveal travel patterns. Session identifiers,
+  frames, per-frame predictions and GPS tracks stay on the project server under
+  restricted access; this repository holds code and aggregate results only.
 - **Licence.** HDD is used under its data-use agreement. Recordings, extracted
-  features and trained weights are not distributed.
+  features and trained weights are not distributed, because frozen image features may
+  still carry identifying information.
 
 ## Authors
 
-- **Jizheng Huang:** TODO (to be confirmed by Jizheng)
-- **Xurui Zhang:** data interface and preprocessing; split leakage checks and data statistics;
-  test-set success and failure examples; independent LSTM reproduction; natural-gap
-  evaluation; report Abstract, Introduction, Data, Ethical Considerations and
-  Conclusion; final assembly and review. TODO: confirm
-- **Haoyang Yu:** TODO (to be confirmed by Haoyang)
+**Jizheng Huang**
+- Built the HDD pipeline: preprocessing, the synchronization check, DINOv2 feature extraction and the session split.
+- Implemented the models, wrote the preregistration, and ran training and test evaluation for the missing-history and steering-anticipation experiments.
+- Reviewed and merged pull requests #1–#10 and checked the numbers in each one's result tables and reproduction instructions.
+- Maintained the shared server account, read-only data access and GPU scheduling, fixed teammates' environment problems, and shared the timing and LTC-check results.
+- Exported the training-curve data used for the Transformer training curves (Figure 3).
+
+**Xurui Zhang**
+- Built the data-loading interface, checked the split for leakage, and produced the data statistics and Figure 1.
+- Selected and summarized the test-set success and failure examples.
+- Reproduced the LSTM independently and ran the natural-gap evaluation.
+- Wrote the Abstract, Introduction, Data, Ethical Considerations and Conclusion, and assembled and reviewed the final report.
+
+**Haoyang Yu**
+- Organized the training and inference interfaces, the reproduction instructions, the architecture figure (Figure 2) and the parameter table.
+- Ran the 24 training/validation-only runs comparing training with and without history dropping.
+- Plotted the Transformer training curves from Alex's exported logs and checked the computational-cost table against the original timing results.
+- Computed the 0° baseline and the angle- and speed-binned error analysis from saved test predictions.
+- Wrote Background and Related Work, Model Architecture, Results, Discussion and Limitations.
