@@ -36,6 +36,13 @@ step. `TrainConfig` uses 24 ODE integration substeps, matching the reported runs
 The low-level cell constructor retains its default of six; pass `ode_unfolds=24`
 explicitly when constructing a reported-model configuration yourself.
 
+In ncps 1.0.1, `LTCCell` returns both an output (a learned affine map of the
+ODE state) and the ODE state itself. In the [project wrapper](../models/steering.py)
+and the [original experiment](../experiments/sparse_run.py), `h, _ = ...` keeps
+the mapped output and passes it to the cell at the next retained frame. The
+standard ncps LTC layer carries the second return value across frames. The
+reported LTC scores therefore apply to the recurrence used in this project.
+
 ## Transformer
 
 For retained frame time `t_i` and target time `t_target`, the default encoding uses
