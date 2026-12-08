@@ -92,9 +92,10 @@ cached at 10 Hz. A target frame needs a valid steering angle, speed above 3 m/s 
 complete 30-frame window in the same session whose intervals are all positive and at
 most 0.2 s. Among frames with valid angle and speed, 38%, 34% and 44% are at or below
 3 m/s in train, validation and test. Windows with a real gap above 0.2 s (about 1.5%
-in train and 1.0% in validation and test) are excluded from the main experiments and
-evaluated separately in an
-[exploratory check](docs/results.md#windows-with-naturally-missing-frames-exploratory-validation).
+in train and 1.0% in validation and test) are excluded from all main experiments.
+Only the validation ones were scored, in an
+[exploratory check](docs/results.md#windows-with-naturally-missing-frames-exploratory-validation);
+the test windows with gaps were never evaluated.
 Anticipation keeps only targets valid at all four horizons, which leaves 400,457 test
 frames.
 
