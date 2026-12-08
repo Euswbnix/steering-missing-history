@@ -75,7 +75,7 @@ this preparation from the raw HDD release; their extra dependencies are in
 1. `audit_sessions.py` and `timestamp_gaps.py`: session, CAN and timestamp checks
 2. `extract_features.py --stride 10`: features for the synchronisation check
 3. `sync_check.py`: frame-to-steering alignment per session
-4. `geo_split_feasibility.py` and `make_split.py`: the route-group split
+4. `geo_split_feasibility.py` and `make_split.py`: the session split and its route groups
 5. `extract_features.py --stride 1`: features for every frame
 6. `make_cache.py`: the 10 Hz cache read by training and evaluation
 
