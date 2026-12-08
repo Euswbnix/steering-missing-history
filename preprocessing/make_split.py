@@ -1,7 +1,7 @@
-"""Freeze the HDD route-group split and everything the analysis needs to describe it.
+"""Freeze the HDD session split, its route groups and everything the analysis needs to describe it.
 
 The design, decided on 2026-09-22:
-whole sessions held out in route groups, found by a deterministic greedy search on the 1 Hz GPS
+whole sessions held out, chosen by a deterministic greedy search on the 1 Hz GPS
 tracks alone -- no labels, no model outputs. Then the sync-check acceptance rule: a val or test
 session that is not verified (>= 10 usable windows and |lag| <= 100 ms) is dropped from the study
 entirely; sessions already in train stay in train whatever their evidence.
