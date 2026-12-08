@@ -77,8 +77,9 @@ The primary CfC-minus-LSTM difference at keep 25% is +0.144 degrees, with a 95%
 interval [-0.170, +0.440], inside the specified +/-0.5 degree equivalence bound.
 This supports practical equivalence for that comparison, not superiority of CfC.
 CfC is worse under full and half history, and LTC is worse across conditions in
-the Holm-corrected secondary comparisons. Transformer results are descriptive
-because its configuration was selected after seeing validation comparisons.
+the [Holm-corrected secondary comparisons](#current-angle-secondary-tests). The
+current-angle Transformer results are descriptive because its configuration was
+selected after seeing the recurrent-model validation results.
 
 Validation-only retraining with elapsed times divided by the median frame interval
 did not meet the predeclared criterion for a material improvement. That exploratory
@@ -327,6 +328,66 @@ correction; this is not evidence of equivalence. LTC is worse and the Transforme
 is better in the corresponding secondary comparisons. The extension reused
 sessions already tested for current-angle prediction, which limits claims about
 an untouched holdout.
+
+## Secondary test comparisons
+
+Estimates are differences in test macro MAE, in steering-wheel degrees. In model
+comparisons the first model's error minus the second model's error is positive
+when the first model has higher error. Intervals are nominal 95% bootstrap
+confidence intervals from 10,000 resamples of route groups and training seeds.
+The two p-value columns report Holm corrections applied separately to difference
+tests and equivalence tests within each task. Equivalence uses a ±0.5° margin
+for model errors at a given retention probability. A dash marks comparisons for
+which no equivalence margin was specified. Decisions use unrounded adjusted
+p-values at 0.05.
+
+### Current-angle secondary tests
+
+Let *D* be a model's macro MAE at history retention probability 0.25 minus its
+macro MAE at probability 1. In rows marked *D*, the estimate is the first
+model's *D* minus the second model's *D*. The secondary analysis covers 11
+difference tests and eight equivalence tests among the recurrent models.
+The primary CfC–LSTM comparison at retention probability 0.25 is reported
+separately.
+
+| Comparison | Retention or change | Estimate (°) | 95% CI (°) | Difference p (Holm) | Equivalence p (Holm) |
+|---|---|---:|---|---:|---:|
+| CfC − LSTM | p = 1 | +1.702 | [1.099, 2.464] | 0.00220 | 1.00000 |
+| CfC − LSTM | p = 0.5 | +0.645 | [0.286, 1.037] | 0.00220 | 1.00000 |
+| CfC − LSTM | D | -1.558 | [-2.223, -1.031] | 0.00220 | — |
+| LTC − LSTM | p = 1 | +2.857 | [1.880, 4.045] | 0.00220 | 1.00000 |
+| LTC − LSTM | p = 0.5 | +2.945 | [1.971, 4.078] | 0.00220 | 1.00000 |
+| LTC − LSTM | p = 0.25 | +3.061 | [2.069, 4.187] | 0.00220 | 1.00000 |
+| LTC − LSTM | D | +0.204 | [0.029, 0.381] | 0.02500 | — |
+| LTC − CfC | p = 1 | +1.155 | [0.562, 1.830] | 0.00220 | 1.00000 |
+| LTC − CfC | p = 0.5 | +2.300 | [1.488, 3.230] | 0.00220 | 1.00000 |
+| LTC − CfC | p = 0.25 | +2.917 | [1.944, 4.039] | 0.00220 | 1.00000 |
+| LTC − CfC | D | +1.762 | [1.184, 2.470] | 0.00220 | — |
+
+All 11 difference tests remained significant after correction. CfC's error fell by 1.243° as retention fell from 1 to 0.25, while LSTM's rose by 0.315°. Their changes differed by −1.558° (CfC minus LSTM).
+
+### Anticipation secondary tests
+
+The model pairs compare 1 s anticipation errors at the two retention
+probabilities. For a single model, *D(1 s) − D(0 s)* compares its change in
+error from retention 1 to 0.25 at the two horizons. A positive estimate means
+dropping history increased error more at 1 s. The secondary analysis covers
+10 difference tests and six equivalence tests.
+
+| Comparison | Retention or change | Estimate (°) | 95% CI (°) | Difference p (Holm) | Equivalence p (Holm) |
+|---|---|---:|---|---:|---:|
+| CfC − LSTM | p = 1 | +0.642 | [0.014, 1.349] | 0.09159 | 1.00000 |
+| CfC − LSTM | p = 0.25 | +0.022 | [-0.568, 0.574] | 0.93191 | 0.52435 |
+| LTC − LSTM | p = 1 | +2.472 | [1.505, 3.620] | 0.00200 | 1.00000 |
+| LTC − LSTM | p = 0.25 | +2.244 | [1.338, 3.306] | 0.00200 | 1.00000 |
+| Transformer − LSTM | p = 1 | -1.370 | [-2.201, -0.697] | 0.00200 | 1.00000 |
+| Transformer − LSTM | p = 0.25 | -1.532 | [-2.360, -0.891] | 0.00200 | 1.00000 |
+| LSTM | D(1 s) − D(0 s) | -0.186 | [-0.337, -0.069] | 0.00200 | — |
+| CfC | D(1 s) − D(0 s) | +0.962 | [0.637, 1.355] | 0.00200 | — |
+| LTC | D(1 s) − D(0 s) | -0.377 | [-0.590, -0.186] | 0.00200 | — |
+| Transformer | D(1 s) − D(0 s) | -0.262 | [-0.372, -0.166] | 0.00200 | — |
+
+At 1 s, both CfC–LSTM comparisons were inconclusive after correction. LTC had higher error than LSTM and Transformer had lower error at both retention probabilities. All four models showed a difference between the dropping effects at 1 s and 0 s.
 
 ## Temporal-module computational cost
 
