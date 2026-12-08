@@ -259,42 +259,29 @@ See [reported results](docs/results.md) for all horizons, the validation-only
 training comparison, baseline comparisons, computational cost and statistical
 qualifications.
 
-## Success and Failure Examples
+## Success and failure examples
 
-To better understand model behaviour beyond aggregate evaluation
-metrics, we examine the test-set predictions of the full-history
-Transformer trained with seed 0.
+We looked at individual test segments from the full-history Transformer (seed 0) to
+see errors that the aggregate scores average out.
 
-### Segment Selection
+### Segment selection
 
-Each segment covers 15 seconds and contains at least 100
-eligible target frames.
+Each segment covers 15 s and contains at least 100 eligible target frames. A turning
+frame has an absolute ground-truth steering-wheel angle of at least 15°, and a segment
+counts as containing turns when at least 20% of its target frames are turning frames.
+Segments are scored with ordinary MAE, which weights every target frame equally, so
+segment scores are not comparable with the macro MAE of the main experiments (which
+weights the three angle ranges equally).
 
-- A turning frame is defined as a frame with an absolute
-  ground-truth steering-wheel angle of at least 15°.
-- A segment is classified as containing turns if at least
-  20% of its target frames are turning frames.
-- Segment performance is evaluated using ordinary mean
-  absolute error (MAE), rather than the macro MAE used
-  in the main experiments.
+There are 2,412 segments, 688 of them with turns. The median segment MAE is 5.724°
+and the 95th percentile is 23.466°. The three examples below follow fixed rules, not
+a manual search: the segment with turns that has the lowest MAE (success), the segment
+with the highest MAE overall (extreme failure), and the segment whose MAE is closest
+to the 95th percentile.
 
-A total of 2,412 segments were identified, including 688
-segments containing turns. The median segment MAE is 5.724°,
-and the 95th percentile is 23.466°.
+### Selected examples
 
-The following examples are selected using predefined
-selection rules rather than manual inspection:
-
-- **Success:** The segment with the lowest MAE among
-  segments containing turns.
-- **Extreme failure:** The segment with the highest MAE
-  among all eligible segments.
-- **95th percentile example:** The segment whose MAE is
-  closest to the 95th percentile of all segment MAEs.
-
-### Selected Examples
-
-| Metric | Success | Extreme Failure | 95th Percentile Example |
+| Metric | Success | Extreme failure | 95th percentile |
 |---|---:|---:|---:|
 | Segment MAE (°) | 2.129 | 135.502 | 23.464 |
 | Mean vehicle speed (m/s) | 11.7 | 4.4 | 5.4 |
@@ -304,54 +291,27 @@ selection rules rather than manual inspection:
 | Predicted-to-ground-truth magnitude ratio | 0.940 | 0.758 | 0.659 |
 | Maximum interval between eligible target frames (s) | 0.10 | 0.10 | 1.79 |
 
-The magnitude ratio is calculated by dividing the mean
-absolute predicted steering-wheel angle by the mean absolute
-ground-truth steering-wheel angle over turning frames.
-It is a dimensionless ratio rather than a percentage.
-
-Segment MAE weights eligible target frames equally, whereas
-macro MAE weights the three steering-angle ranges equally.
-Therefore, the segment MAE values reported here should not
-be directly compared with the macro MAE values from the
-main experiments.
+The magnitude ratio is the mean absolute predicted angle divided by the mean absolute
+ground-truth angle over turning frames.
 
 ### Observations
 
-- **Success:** The predicted steering direction agrees
-  with the ground truth in 100% of turning frames.
-  The predicted-to-ground-truth magnitude ratio is 0.940,
-  with a segment MAE of 2.129°.
+The success segment gets both the direction and the size of its turns about right.
+The extreme failure is a slow segment (4.4 m/s on average) with steering angles up to
+253.5°, and the predicted direction matches the driver on only 28.8% of its turning
+frames. The 95th-percentile segment gets the direction right on 90% of turning frames
+but predicts turns that are too small (ratio 0.659). Its target frames are also not
+continuous: eligible target frames are up to 1.79 s apart.
 
-- **Extreme failure:** This segment involves relatively
-  low vehicle speed and large steering-wheel angles.
-  The predicted steering direction agrees with the ground
-  truth in only 28.8% of turning frames, resulting in
-  substantial prediction errors.
+Both weaker examples are slow segments with large steering angles, so manoeuvres of
+this kind may be hard for the model; three segments cannot show that this is the
+general cause of failures.
 
-- **95th percentile example:** The predicted steering
-  direction agrees with the ground truth in 90% of turning
-  frames, but the magnitude ratio of 0.659 indicates an
-  underestimation of steering magnitude. The maximum interval
-  between eligible target frames is 1.79 seconds, indicating
-  that the evaluated target frames are not fully continuous.
+### Reproduction and data access
 
-These examples illustrate that aggregate evaluation metrics
-can conceal substantial errors in individual driving segments.
-The selected failure cases highlight potential difficulties
-during low-speed manoeuvres involving large steering-wheel
-angles. However, these examples alone do not establish the
-general causes of prediction failures.
-
-### Reproducibility and Data Access
-
-The example selection procedure is implemented in
-[`scripts/pick_examples.py`](scripts/pick_examples.py).
-
-Due to data-access and privacy restrictions, individual
-driving images and session identifiers are not publicly
-distributed. Only aggregated example statistics are presented.
-The inclusion of additional visual examples is subject to
-confirmation of the applicable data-sharing permissions.
+[`scripts/pick_examples.py`](scripts/pick_examples.py) implements the selection rules.
+Driving images and session identifiers are not published, because of the HDD data-use
+terms and privacy, so only aggregate statistics appear here.
 
 ## Layout
 
@@ -394,7 +354,7 @@ to produce the reported results and the data needed to reproduce them.
 - **Not a control system.** The models predict recorded human steering offline. A low
   macro MAE does not show that a model is safe to drive with, and macro MAE does not
   measure safety-critical failures directly. The worst test segment in
-  [Success and Failure Examples](#success-and-failure-examples) has an MAE of 135.502°,
+  [Success and failure examples](#success-and-failure-examples) has an MAE of 135.502°,
   with the predicted direction matching the driver in only 28.8% of turning frames.
 - **Imitation and region.** The models imitate recorded drivers, including their
   mistakes and local habits, and all recordings come from one region. 56 of the 65
@@ -411,7 +371,7 @@ to produce the reported results and the data needed to reproduce them.
 ## Authors
 
 **Jizheng Huang**
-- Built the HDD pipeline: preprocessing, the synchronization check, DINOv2 feature extraction and the session split.
+- Built the HDD pipeline: preprocessing, the synchronisation check, DINOv2 feature extraction and the session split.
 - Implemented the models, wrote the preregistration, and ran training and test evaluation for the missing-history and steering-anticipation experiments.
 - Reviewed and merged pull requests #1–#10 and checked the numbers in the result tables and reproduction instructions.
 - Maintained the shared server account, read-only data access and GPU scheduling, fixed teammates' environment problems, and shared the timing and LTC-check results.
@@ -422,7 +382,7 @@ to produce the reported results and the data needed to reproduce them.
 - Checked the format of the data-loading interface (PR #1) and the route-group overlap across splits, and corrected an error in the split documentation.
 - Produced the data statistics and report Figure 1 (`scripts/data_summary.py`), and selected and summarized the test-set success and failure examples.
 - Ran the natural-gap evaluation and an independent LSTM reproduction, which did not reach the 0.1° agreement target; the cause of the difference is unresolved.
-- Wrote the report's Abstract, Introduction, Data, Ethical Considerations and Conclusion, and the README's Data, Success and Failure Examples, Ethics and Authors sections.
+- Wrote the report's Abstract, Introduction, Data, Ethical Considerations and Conclusion, and the README's Data, Success and failure examples, Ethics and Authors sections.
 
 **Haoyang Yu**
 - Organized the training and inference interfaces, the reproduction instructions, the architecture figure (report Figure 2) and the parameter table.

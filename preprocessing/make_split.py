@@ -2,7 +2,7 @@
 
 The design, decided on 2026-09-22:
 whole sessions held out, chosen by a deterministic greedy search on the 1 Hz GPS
-tracks alone -- no labels, no model outputs. Then the sync-check acceptance rule: a val or test
+tracks alone, without labels or model outputs. Then the sync-check acceptance rule: a val or test
 session that is not verified (>= 10 usable windows and |lag| <= 100 ms) is dropped from the study
 entirely; sessions already in train stay in train whatever their evidence.
 

@@ -1,5 +1,5 @@
-"""preprocessing/make_cache.py --add: the test split is appended once, before the single test evaluation,
-without touching a byte of the cached train/val sessions -- on synthetic features."""
+"""preprocessing/make_cache.py --add on synthetic features: the test split is appended once, before
+the single test evaluation, without touching a byte of the cached train/val sessions."""
 import hashlib
 import json
 import os
